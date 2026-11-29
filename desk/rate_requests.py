@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass
 
+from desk.read_speed import ReadSpeedOrderStore
 from desk.sessions import SessionStore
 from rehearsal_http import BusinessError, transaction
 from transport.clock import RateCut, validate_rate
@@ -77,6 +78,11 @@ def submit_rate_request(db, link, session_id, request_id, target_rate):
     with transaction(db, write=True):
         if SessionStore(db).get(session_id) is None:
             raise BusinessError(404, 'unknown_session')
+        # 待核或已承诺的保读单在场期间，普通变速都可能打破承诺，一律拒绝；
+        # 被拒绝的请单不形成承诺，不影响后续普通变速。
+        if any(order.status != 'rejected'
+               for order in ReadSpeedOrderStore(db).for_session(session_id)):
+            raise BusinessError(409, 'read_speed_committed')
         request = requests.register(session_id, request_id, rate)
     if request.receipt is not None:
         return request

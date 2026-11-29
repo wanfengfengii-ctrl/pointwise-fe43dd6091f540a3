@@ -105,6 +105,15 @@ class RunStore:
         ''', (run.session_id, run.next_boundary)).fetchone()
         return row is not None
 
+    def update_boundary_walk(self, session_id, cue_id, kind, walk):
+        cursor = self.db.execute('''
+            UPDATE run_plan SET walk = ?
+            WHERE session_id = ? AND cue_id = ? AND kind = ? AND position >=
+                  (SELECT next_boundary FROM runs WHERE session_id = ?)
+        ''', (str(walk), session_id, cue_id, kind, session_id))
+        if cursor.rowcount != 1:
+            raise RuntimeError(f'pending boundary not found: {cue_id} {kind}')
+
     def append_cut(self, session_id, cut):
         self.db.execute('''
             INSERT INTO run_cuts (session_id, request_id, walk, media, rate) VALUES (?, ?, ?, ?, ?)

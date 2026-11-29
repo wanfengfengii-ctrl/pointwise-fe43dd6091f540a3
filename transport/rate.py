@@ -1,5 +1,6 @@
 from rehearsal_http import BusinessError, transaction
 from transport.clock import RateCut, reanchor, validate_rate
+from transport.read_speed import ReadSpeedPlanStore
 from transport.run_store import RunStore
 
 
@@ -15,6 +16,9 @@ def apply_rate(db, session_id, request_id, target_rate):
             if previous.rate != rate:
                 raise BusinessError(409, 'request_conflict')
             return previous
+        # 保读承诺单存在期间不得再插入普通变速（拒单不落本库，不形成阻挡）。
+        if ReadSpeedPlanStore(db).for_session(session_id):
+            raise BusinessError(409, 'read_speed_committed')
 
         clock = reanchor(run.clock, rate)
         remaining = tuple(edge.at_clock(clock) for edge in store.pending(run))

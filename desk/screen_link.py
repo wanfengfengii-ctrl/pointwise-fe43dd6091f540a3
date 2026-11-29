@@ -2,7 +2,11 @@ from http.client import HTTPException
 from urllib.parse import quote, urlsplit
 
 from rehearsal_http import BusinessError, request_json
-from transport.clock import RateCut
+from transport.clock import RateCut, decode_tick, encode_tick
+
+
+def _normalize_tick(value):
+    return encode_tick(decode_tick(value))
 
 
 class ScreenLink:
@@ -50,6 +54,33 @@ class ScreenLink:
         if cut.request_id != request_id or cut.rate != rate:
             return None
         return cut
+
+    def submit_read_speed(self, session_id, request_id, start_sequence, min_duration, latest_walk):
+        try:
+            result = self._call('POST', '/internal/read-speed', {
+                'session_id': session_id,
+                'request_id': request_id,
+                'start_sequence': start_sequence,
+                'min_duration': min_duration,
+                'latest_walk': latest_walk,
+            })
+        except BusinessError as error:
+            if error.status == 503:
+                return None
+            raise
+        if not isinstance(result, dict) or not isinstance(result.get('mode'), str):
+            return None
+        if result['mode'] not in ('deferred', 'immediate'):
+            return None
+        try:
+            receipt = {
+                'mode': result['mode'],
+                'cut_walk': _normalize_tick(result['cut_walk']),
+                'end_walk': _normalize_tick(result['end_walk']),
+            }
+        except (KeyError, TypeError, ValueError):
+            return None
+        return receipt
 
     def completion_snapshot(self, session_id):
         return self._call('GET', '/internal/completion/' + quote(session_id, safe=''))

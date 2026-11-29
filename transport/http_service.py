@@ -9,6 +9,7 @@ from transport.advance import advance_run, mount_run
 from transport.clock import decode_tick
 from transport.completion import read_completion
 from transport.rate import apply_rate
+from transport.read_speed import ReadSpeedPlanStore, decide_read_speed
 from transport.run_store import RunStore
 
 
@@ -47,6 +48,11 @@ class PlaybackRequestHandler(JsonHandler):
             cut = apply_rate(db, identifier(body.get('session_id')),
                              identifier(body.get('request_id')), body.get('rate'))
             return 200, cut.as_dict()
+        if path == ('internal', 'read-speed'):
+            receipt = decide_read_speed(
+                db, identifier(body.get('session_id')), identifier(body.get('request_id')),
+                body.get('start_sequence'), body.get('min_duration'), body.get('latest_walk'))
+            return 200, receipt
         raise BusinessError(404, 'unknown_route')
 
 
@@ -55,6 +61,7 @@ def serve_playback(db_path, port=0):
         RunStore(db).initialize()
         JournalStore(db).initialize()
         DisplayStore(db).initialize()
+        ReadSpeedPlanStore(db).initialize()
     server = local_server(PlaybackRequestHandler, port)
     server.db_path = db_path
     return server

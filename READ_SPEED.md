@@ -20,7 +20,7 @@
 {"session_id":"show","request_id":"guard-1","status":"accepted","receipt":{"mode":"deferred","cut_walk":4,"end_walk":5}}
 ```
 
-`deferred` 表示稍后切速且保留原谱熄屏拍。`immediate` 表示首次受理时切速，指定字幕在新时钟下如已能读足，按谱熄灭。否则延显到阅读下限，最迟须在下一条实亮时熄灭。没有后继字幕时无需核对后继亮屏。其他字幕的亮灭均跟随实际媒体时钟。两种都能办时，放映队依据服务公开的一种固定优先规则预判结果。
+`deferred` 表示稍后切速且保留原谱熄屏拍。`immediate` 表示首次受理时切速，指定字幕在新时钟下如已能读足，按谱熄灭。否则延显到阅读下限，最迟须在下一条实亮时熄灭。没有后继字幕时无需核对后继亮屏。其他字幕的亮灭均跟随实际媒体时钟。两种都能办时，服务按公布的固定优先规则裁决：**延后切速（`deferred`）优先**，只有延后无法在截止前读足时才采用即时切速（`immediate`）。
 
 执行状态无法查实时，POST 返回 202，`status` 为 `pending`，`receipt` 为 null。首次业务裁决拒绝时，POST 返回 409，`status` 为 `rejected`，`receipt` 为 null，并带 `error.code`。同号同参 POST 可从待核续办或复领首次裁决，已裁决的结果无需执行端可达即可从已核回的控台原执领取。改参返回 409 `request_conflict`。控台 `GET /read-speed/{session_id}/{request_id}` 只读控台已经知道的结果，已知申请返回 200 及上述对应正文，未知申请返回 404。输入格式错误按旧约定返回 400。
 

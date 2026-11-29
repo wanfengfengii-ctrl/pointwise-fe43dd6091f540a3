@@ -7,6 +7,7 @@ from screen.journal import JournalStore
 from screen.session_view import get_session_view
 from transport.boundaries import build_plan, due_boundaries
 from transport.clock import ClockState, encode_tick, media_at, validate_rate
+from transport.read_speed import fire_due_commitments
 from transport.run_store import RunStore
 
 
@@ -49,6 +50,7 @@ def advance_run(db, session_id, through):
         if through == run.clock.walk:
             clock, events = run.clock, []
         else:
+            run = fire_due_commitments(db, run, through)
             clock, events = _commit_boundaries(db, store, run, through)
         return {
             'session_id': session_id, 'walk': encode_tick(clock.walk),

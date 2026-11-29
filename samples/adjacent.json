@@ -1,0 +1,6 @@
+{
+  "cues": [
+    {"cue_id": "A", "text": "门厅灯亮。", "start": 2, "end": 6},
+    {"cue_id": "B", "text": "脚步声由近及远。", "start": 6, "end": 8}
+  ]
+}
